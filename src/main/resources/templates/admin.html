@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админка — Онлайн Мирный</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f0f2f5; color: #1c1e21; margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; overflow: hidden; }
+        .card-header { background: #0d6efd; color: #fff; padding: 14px 20px; font-weight: 600; font-size: 16px; }
+        .card-header.dark { background: #212529; }
+        .card-header.teal { background: #0f766e; }
+        .card-header.secondary { background: #f8f9fa; color: #333; border-bottom: 1px solid #e9ecef; }
+        .card-body { padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .col-span-2 { grid-column: span 2; }
+        .col-span-3 { grid-column: span 3; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #495057; }
+        input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #ced4da; border-radius: 6px; font-size: 14px; box-sizing: border-box; font-family: inherit; }
+        .btn { padding: 9px 18px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-success { background: #198754; color: #fff; }
+        .btn-primary { background: #0d6efd; color: #fff; }
+        .btn-outline-secondary { background: #fff; color: #495057; border: 1px solid #ced4da; font-size: 13px; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-outline-success { background: #fff; color: #198754; border: 1px solid #198754; }
+        .btn-outline-danger { background: #fff; color: #dc3545; border: 1px solid #dc3545; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e9ecef; font-size: 14px; }
+        th { background: #f8f9fa; color: #495057; font-weight: 600; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+        .badge-vip { background: #ffc107; color: #000; margin-right: 6px; }
+        .badge-green { background: #d1e7dd; color: #0f5132; }
+        .badge-info { background: #cff4fc; color: #055160; }
+        .actions { display: flex; gap: 8px; }
+        .muted { color: #6c757d; font-size: 13px; white-space: pre-line; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>🛠 Управление справочником «Онлайн Мирный»</h2>
+        <div class="actions">
+            <a href="/api/v1/categories" target="_blank" class="btn btn-outline-secondary">API Категории</a>
+            <a href="/api/v1/schedules" target="_blank" class="btn btn-outline-secondary">API Расписания</a>
+        </div>
+    </div>
+
+    <!-- 1. ФОРМА ДОБАВЛЕНИЯ ЗАВЕДЕНИЯ -->
+    <div class="card">
+        <div class="card-header">Добавить парикмахерскую, мастера или компанию</div>
+        <div class="card-body">
+            <form th:action="@{/admin/businesses/add}" th:object="${newBusiness}" method="post" class="grid">
+                <div>
+                    <label>Категория *</label>
+                    <select th:field="*{categoryId}" required>
+                        <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.title}"></option>
+                    </select>
+                </div>
+                <div>
+                    <label>Название / Имя мастера *</label>
+                    <input type="text" th:field="*{name}" placeholder="Парикмахерская Локон" required>
+                </div>
+                <div>
+                    <label>Телефон *</label>
+                    <input type="text" th:field="*{phone}" placeholder="+79001234567" required>
+                </div>
+                <div>
+                    <label>Адрес в Мирном</label>
+                    <input type="text" th:field="*{address}" placeholder="ул. Ленина, 15">
+                </div>
+                <div>
+                    <label>Режим работы</label>
+                    <input type="text" th:field="*{workHours}" placeholder="09:00 - 20:00">
+                </div>
+                <div>
+                    <label>Теги для поиска</label>
+                    <input type="text" th:field="*{tags}" placeholder="стрижка, барбершоп, без записи">
+                </div>
+                <div class="col-span-2">
+                    <label>Описание услуг и цены</label>
+                    <input type="text" th:field="*{description}" placeholder="Мужские и женские стрижки от 600 руб...">
+                </div>
+                <div>
+                    <label style="color:#198754;">Свободное окно сегодня</label>
+                    <input type="text" th:field="*{freeSlotText}" placeholder="Свободно сегодня в 18:00">
+                </div>
+                <div class="col-span-3">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0;">
+                        <input type="checkbox" th:field="*{isVip}">
+                        <span>⭐ VIP-размещение (показывать вверху списка)</span>
+                    </label>
+                    <button type="submit" class="btn btn-success">Сохранить заведение</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. СПИСОК ЗАВЕДЕНИЙ -->
+    <div class="card">
+        <div class="card-header secondary">Заведения и мастера в базе (<span th:text="${businesses.size()}">0</span>)</div>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название и адрес</th>
+                <th>Телефон</th>
+                <th>Статус / Окно</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${businesses}">
+                <td th:text="${b.id}">1</td>
+                <td>
+                    <span th:if="${b.isVip}" class="badge badge-vip">VIP</span>
+                    <strong th:text="${b.name}">Название</strong>
+                    <div class="muted" th:text="${b.address} + ' | ' + ${b.workHours}">Адрес</div>
+                </td>
+                <td th:text="${b.phone}">Телефон</td>
+                <td>
+                    <span th:if="${b.freeSlotText != null}" class="badge badge-green" th:text="${b.freeSlotText}">Окно</span>
+                    <span th:if="${b.freeSlotText == null}" class="muted">Обычный режим</span>
+                </td>
+                <td>
+                    <div class="actions">
+                        <form th:action="@{/admin/businesses/{id}/toggle-slot(id=${b.id})}" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-success">✂️ Окно на 3ч</button>
+                        </form>
+                        <form th:action="@{/admin/businesses/{id}/delete(id=${b.id})}" method="post" onsubmit="return confirm('Удалить?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="grid-2">
+        <!-- Управление категориями -->
+        <div class="card">
+            <div class="card-header dark">📂 Категории услуг</div>
+            <div class="card-body">
+                <form th:action="@{/admin/categories/add}" method="post" style="display:flex; gap:8px; margin-bottom:16px;">
+                    <input type="text" name="title" placeholder="Новая категория (напр. Ремонт и быт)" required>
+                    <input type="number" name="sortOrder" value="5" style="width:70px;" title="Порядок">
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                </form>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Порядок</th>
+                        <th>Название</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="cat : ${categories}">
+                        <td th:text="${cat.sortOrder}">1</td>
+                        <td th:text="${cat.title}">Категория</td>
+                        <td style="text-align:right;">
+                            <form th:action="@{/admin/categories/{id}/delete(id=${cat.id})}" method="post" onsubmit="return confirm('Удалить категорию?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">✕</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+        <!-- ЖИВАЯ ЛЕНТА СРОЧНЫХ ЗАПРОСОВ ЖИТЕЛЕЙ -->
+        <div class="card">
+            <div class="card-header" style="background: #6f42c1;">
+                ⚡ Срочные запросы жителей онлайн (<span th:text="${requests.size()}">0</span>)
+            </div>
+            <table>
+                <thead>
+                <tr>
+                    <th>Категория / Роль</th>
+                    <th>Запрос</th>
+                    <th>Телефон</th>
+                    <th>Актуально до</th>
+                    <th style="width: 90px;"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${requests.isEmpty()}">
+                    <td colspan="5" class="muted" style="text-align:center;">Активных срочных запросов пока нет</td>
+                </tr>
+                <tr th:each="req : ${requests}">
+                    <td>
+                        <span class="badge badge-info" th:text="${req.categoryTitle}">Категория</span>
+                        <div class="muted" style="margin-top:4px;" th:text="${req.role == 'MASTER' ? 'Предлагаю услугу' : 'Ищу помощь'}">Роль</div>
+                    </td>
+                    <td>
+                        <strong th:text="${req.title}">Заголовок</strong>
+                        <div class="muted" th:text="${req.details}">Подробности</div>
+                    </td>
+                    <td th:text="${req.contactPhone}">Телефон</td>
+                    <td class="muted" th:text="${#temporals.format(req.expiresAt, 'dd.MM HH:mm')}">Время</td>
+                    <td style="text-align:right;">
+                        <form th:action="@{/admin/requests/{id}/delete(id=${req.id})}" method="post" onsubmit="return confirm('Удалить этот запрос?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Управление расписаниями и телефонами -->
+        <div class="card">
+            <div class="card-header teal">🚌 Расписание автобусов и полезное</div>
+            <div class="card-body">
+                <form th:action="@{/admin/schedules/add}" method="post" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+                    <div style="display:flex; gap:8px;">
+                        <select name="type" style="width:45%;">
+                            <option value="BUS">🚌 Автобусы</option>
+                            <option value="TRAIN">🚆 Поезда</option>
+                            <option value="EMERGENCY">🚨 Экстренные службы</option>
+                            <option value="INFO">🏛 Учреждения (МФЦ, больница)</option>
+                        </select>
+                        <input type="text" name="title" placeholder="Заголовок (напр. Автобус №101)" required>
+                    </div>
+                    <textarea name="content" rows="3" placeholder="Время отправления или телефоны..." required></textarea>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <input type="number" name="sortOrder" value="1" style="width:80px;" title="Порядок">
+                        <button type="submit" class="btn btn-primary">Добавить расписание</button>
+                    </div>
+                </form>
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Раздел и расписание</th>
+                        <th style="width:90px;"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${schedules}">
+                        <td>
+                            <span class="badge badge-info" th:text="${s.type}">BUS</span>
+                            <strong th:text="${s.title}">Заголовок</strong>
+                            <div class="muted" th:text="${s.content}" style="margin-top:4px;">Текст</div>
+                        </td>
+                        <td style="text-align:right;">
+                            <div class="actions" style="justify-content:flex-end;">
+                                <a th:href="@{/admin/schedules/{id}/edit(id=${s.id})}" class="btn btn-sm btn-outline-secondary" title="Редактировать">✏️</a>
+                                <form th:action="@{/admin/schedules/{id}/delete(id=${s.id})}" method="post" onsubmit="return confirm('Удалить расписание?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">✕</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Онлайн Мирный — Свободные окна и услуги города</title>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --bg: #f2f4f7;
+            --card: #ffffff;
+            --text: #1c1e21;
+            --muted: #65676b;
+            --green: #16a34a;
+            --purple: #7c3aed;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 40px;
+        }
+        .app-container { max-width: 680px; margin: 0 auto; padding: 12px; }
+
+        /* Верхние вкладки */
+        .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .nav-tab-active { padding: 11px; text-align: center; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; background: #0d6efd; color: #fff; }
+        .nav-tab-rides { padding: 11px; text-align: center; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
+        /* Синяя шапка с поиском */
+        .top-bar {
+            background: linear-gradient(135deg, #0d6efd, #0043a8);
+            color: #fff;
+            padding: 18px 16px;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
+        }
+        .top-bar h1 { font-size: 20px; margin-bottom: 4px; }
+        .top-bar p { font-size: 13px; opacity: 0.9; }
+        .search-box { display: flex; gap: 8px; margin-top: 12px; }
+        .search-box input { flex: 1; padding: 10px 14px; border: none; border-radius: 10px; font-size: 14px; outline: none; }
+        .search-box button { padding: 10px 16px; border: none; border-radius: 10px; background: #ffc107; color: #000; font-weight: 700; cursor: pointer; }
+
+        /* 2 быстрые кнопки */
+        .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .quick-btn {
+            display: flex; align-items: center; justify-content: center;
+            padding: 12px 10px; border-radius: 12px; font-size: 14px; font-weight: 700;
+            text-decoration: none; border: none; cursor: pointer; text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .btn-free { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .btn-req { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+
+        /* Категории и карточки */
+        .categories-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .cat-chip { padding: 8px 14px; background: var(--card); border-radius: 20px; font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; border: 1px solid #e5e7eb; }
+        .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .section-title { font-size: 16px; font-weight: 700; margin: 18px 0 10px; display: flex; justify-content: space-between; align-items: center; }
+        .card { background: var(--card); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); border: 1px solid #eef0f2; }
+        .card.vip { border-left: 4px solid #f59e0b; background: #fffdf5; }
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+        .card-title { font-size: 16px; font-weight: 700; }
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .badge-vip { background: #fef3c7; color: #b45309; }
+        .badge-slot { background: #dcfce7; color: #15803d; display: inline-block; margin: 6px 0; font-size: 12px; }
+        .badge-req { background: #ede9fe; color: #6d28d9; }
+        .badge-bus { background: #e0f2fe; color: #0369a1; }
+        .desc { font-size: 14px; color: #374151; margin-bottom: 8px; line-height: 1.4; }
+        .meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+        .call-btn { display: inline-block; padding: 8px 14px; background: var(--green); color: #fff; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: 600; }
+
+        .form-card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; display: none; border: 2px solid #c4b5fd; }
+        .form-card.open { display: block; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #4b5563; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; }
+        .schedule-text { font-size: 13px; color: #374151; white-space: pre-line; margin-top: 6px; line-height: 1.45; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- ВЕРХНИЕ ВКЛАДКИ НАВИГАЦИИ -->
+    <div class="nav-tabs">
+        <a href="/" class="nav-tab-active">🛠 Услуги и мастера</a>
+        <a href="/rides" class="nav-tab-rides">🚕 Такси и Попутчики (<span th:text="${activeRidesCount}">0</span>)</a>
+    </div>
+
+    <!-- ШАПКА И ПОИСК ПО УСЛУГАМ -->
+    <div class="top-bar">
+        <h1>🚀 Онлайн Мирный</h1>
+        <p>Свободные окна парикмахерских, мастера, услуги и автобусы города</p>
+        <form action="/" method="get" class="search-box">
+            <input type="text" name="q" th:value="${searchQuery}" placeholder="Найти стрижку, электрика, СТО, торт...">
+            <button type="submit">Найти</button>
+        </form>
+    </div>
+
+    <!-- 2 БЫСТРЫЕ КНОПКИ -->
+    <div class="quick-actions">
+        <a href="/?onlyFreeSlots=true" class="quick-btn btn-free">✂️ Свободно сегодня</a>
+        <button type="button" class="quick-btn btn-req" onclick="toggleReqForm()">⚡ Найти мастера</button>
+    </div>
+
+    <!-- СКРЫТАЯ ФОРМА БЫТОВОГО ЗАПРОСА -->
+    <div id="reqForm" class="form-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="color:#6d28d9;">Запрос на услугу / поиск мастера</strong>
+            <button type="button" onclick="toggleReqForm()" style="border:none; background:none; font-size:18px; cursor:pointer;">✕</button>
+        </div>
+        <form th:action="@{/requests/create}" method="post">
+            <div class="form-group">
+                <label>Категория</label>
+                <select name="categoryId">
+                    <option value="">⚡ Любая услуга</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.title}"></option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Что нужно сделать? *</label>
+                <input type="text" name="title" placeholder="Напр.: Нужен электрик или прикурить авто" required>
+            </div>
+            <div class="form-group">
+                <label>Подробности</label>
+                <textarea name="details" rows="2" placeholder="Адрес, удобное время..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Ваш телефон *</label>
+                <input type="text" name="contactPhone" placeholder="+79001234567" required>
+            </div>
+            <button type="submit" style="width:100%; padding:11px; background:#7c3aed; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Опубликовать запрос</button>
+        </form>
+    </div>
+    <!-- КАТЕГОРИИ УСЛУГ -->
+    <div class="categories-wrap">
+        <a href="/" class="cat-chip" th:classappend="${selectedCategoryId == null && !onlyFreeSlots && (searchQuery == null || searchQuery.isEmpty())} ? 'active'">Все услуги</a>
+        <a th:each="cat : ${categories}" th:href="@{/(categoryId=${cat.id})}" th:text="${cat.title}" class="cat-chip" th:classappend="${selectedCategoryId == cat.id} ? 'active'">Категория</a>
+    </div>
+
+    <!-- СПИСОК МАСТЕРОВ И ЗАВЕДЕНИЙ -->
+    <div class="section-title"><span th:text="${listTitle}">Услуги и мастера</span></div>
+    <div th:if="${businesses.isEmpty()}" class="card" style="text-align:center; color:#65676b;">В этом разделе пока пусто.</div>
+    <div th:each="b : ${businesses}" class="card" th:classappend="${b.isVip} ? 'vip'">
+        <div class="card-top">
+            <div class="card-title" th:text="${b.name}">Название</div>
+            <span th:if="${b.isVip}" class="badge badge-vip">⭐ Рекомендуем</span>
+        </div>
+        <div th:if="${b.freeSlotText != null}"><span class="badge badge-slot" th:text="'✂️ ' + ${b.freeSlotText}">Окно</span></div>
+        <div class="desc" th:text="${b.description}">Описание</div>
+        <div class="meta">
+            <span th:if="${b.address != null}" th:text="'📍 ' + ${b.address} + '  '"></span>
+            <span th:if="${b.workHours != null}" th:text="'🕒 ' + ${b.workHours}"></span>
+        </div>
+        <a th:if="${b.phone != null}" th:href="'tel:' + ${b.phone}" class="call-btn" th:text="'📞 Позвонить: ' + ${b.phone}">Позвонить</a>
+    </div>
+
+    <!-- ЖИВАЯ ЛЕНТА БЫТОВЫХ ЗАПРОСОВ -->
+    <div id="requests-section" class="section-title">
+        <span>⚡ Срочные запросы на услуги</span>
+        <button type="button" onclick="toggleReqForm()" style="border:none; background:none; color:#6d28d9; font-weight:700; cursor:pointer;">+ Добавить</button>
+    </div>
+    <div th:each="req : ${requests}" class="card">
+        <div class="card-top">
+            <span class="badge badge-req" th:text="${req.categoryTitle}">Категория</span>
+            <span class="meta" style="margin:0;" th:text="'до ' + ${#temporals.format(req.expiresAt, 'HH:mm')}">Время</span>
+        </div>
+        <div class="card-title" style="margin: 6px 0;" th:text="${req.title}">Заголовок</div>
+        <div class="desc" th:text="${req.details}">Подробности</div>
+        <a th:href="'tel:' + ${req.contactPhone}" class="call-btn" style="background:#7c3aed;" th:text="'📞 Связаться: ' + ${req.contactPhone}">Связаться</a>
+    </div>
+
+    <!-- РАСПИСАНИЕ АВТОБУСОВ И ПОЛЕЗНОЕ -->
+    <div class="section-title">
+        <span>🚌 Автобусы и полезные телефоны</span>
+    </div>
+
+    <div th:each="s : ${schedules}" class="card">
+        <div class="card-top">
+            <div class="card-title" th:text="${s.title}">Автобус</div>
+            <span class="badge badge-bus" th:text="${s.type}">BUS</span>
+        </div>
+        <div class="schedule-text" th:text="${s.content}">Текст</div>
+    </div>
+
+</div>
+
+<script>
+    function toggleReqForm() {
+        const form = document.getElementById('reqForm');
+        form.classList.toggle('open');
+        if (form.classList.contains('open')) {
+            form.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+</script>
+
+</body>
+</html>

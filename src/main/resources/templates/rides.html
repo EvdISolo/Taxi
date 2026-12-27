@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html xmlns:th="http://thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Такси и Попутчики — Онлайн Мирный</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f4f7; color: #1c1e21; padding-bottom: 40px; }
+        .app-container { max-width: 680px; margin: 0 auto; padding: 12px; }
+        .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .nav-tab { padding: 11px; text-align: center; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; background: #fff; color: #374151; border: 1px solid #d1d5db; }
+        .nav-tab.active { background: #d97706; color: #fff; border-color: #d97706; }
+        .active-order-banner { display: none; background: #16a34a; color: #fff; padding: 12px 14px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; margin-bottom: 12px; text-align: center; box-shadow: 0 3px 8px rgba(22,163,74,0.3); }
+
+        .quick-call-box { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25); }
+        .quick-call-box h1 { font-size: 19px; margin-bottom: 4px; }
+        .quick-call-box p { font-size: 13px; opacity: 0.95; margin-bottom: 12px; }
+
+        .role-switcher { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: rgba(0, 0, 0, 0.18); padding: 4px; border-radius: 11px; margin-bottom: 12px; }
+        .role-btn { border: none; background: transparent; color: rgba(255,255,255,0.85); padding: 9px 8px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+        .role-btn.active { background: #fff; color: #b45309; box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+
+        .dir-selector { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .dir-btn { border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.15); color: #fff; padding: 8px 4px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+        .dir-btn.active { background: #fff; color: #b45309; border-color: #fff; }
+
+        .fast-form { display: flex; flex-direction: column; gap: 8px; }
+        .fast-form input { width: 100%; padding: 11px 14px; border: none; border-radius: 10px; font-size: 15px; outline: none; background: #fff; color: #1c1e21; }
+
+        /* Блок раздельного ввода Откуда / Куда */
+        .route-split-box { display: flex; gap: 6px; align-items: stretch; }
+        .route-fields-col { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .route-autocomplete-wrap { position: relative; width: 100%; }
+        .swap-btn { background: rgba(255, 255, 255, 0.25); border: 1px solid rgba(255, 255, 255, 0.5); color: #fff; border-radius: 10px; width: 40px; font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .swap-btn:active { background: rgba(255, 255, 255, 0.45); }
+
+        .suggestions-dropdown { display: none; position: absolute; top: 100%; left: 0; right: 0; background: #fff; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,0.22); margin-top: 4px; z-index: 100; max-height: 190px; overflow-y: auto; border: 1px solid #e5e7eb; }
+        .suggestion-item { padding: 10px 14px; font-size: 14px; font-weight: 600; color: #1f2937; cursor: pointer; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover, .suggestion-item:active { background: #fef3c7; color: #b45309; }
+
+        .chips-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .price-chip { background: rgba(255,255,255,0.22); color: #fff; border: 1px solid rgba(255,255,255,0.5); padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .price-chip:active { background: rgba(255,255,255,0.4); }
+        .route-chip { background: rgba(0,0,0,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); padding: 4px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .route-chip:active { background: rgba(0,0,0,0.35); }
+        .clear-route-btn { background: none; border: none; color: #fef3c7; font-size: 11px; text-decoration: underline; cursor: pointer; margin-left: auto; }
+
+        .comment-toggle-btn { width: 100%; background: rgba(255, 255, 255, 0.18); border: 1px dashed rgba(255, 255, 255, 0.7); color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+        .comment-box { display: none; flex-direction: column; gap: 6px; }
+        .comment-box.open { display: flex; }
+
+        .btn-go { width: 100%; padding: 13px; background: #16a34a; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 2px; box-shadow: 0 3px 8px rgba(0,0,0,0.15); }
+        .btn-go:disabled { background: #6b7280; cursor: not-allowed; }
+
+        .radar-bar { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+        .radar-btn { background: #0f172a; color: #fff; border: none; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+        .dir-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .dir-tab { padding: 7px 12px; border-radius: 18px; font-size: 13px; font-weight: 600; text-decoration: none; background: #fff; color: #78350f; border: 1px solid #fde68a; }
+        .dir-tab.active { background: #d97706; color: #fff; border-color: #d97706; }
+
+        .card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); border: 1px solid #fde68a; }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .badge-driver { background: #dbeafe; color: #1e40af; }
+        .badge-passenger { background: #fee2e2; color: #991b1b; }
+        .badge-price { background: #dcfce7; color: #15803d; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 8px; }
+        .card-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
+        .desc { font-size: 13px; color: #4b5563; margin-bottom: 10px; }
+        .call-btn { display: inline-block; padding: 9px 14px; background: #d97706; color: #fff; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="nav-tabs">
+        <a href="/" class="nav-tab">🛠 Услуги и мастера</a>
+        <a href="/rides" class="nav-tab active">🚕 Такси и Попутчики</a>
+    </div>
+
+    <a id="myActiveOrderBanner" href="#" class="active-order-banner">
+        🟢 У вас есть активный заказ — Нажмите, чтобы вернуться в чат и статус
+    </a>
+
+    <a id="driverActiveOrderBanner" href="#" class="active-order-banner" style="background: #0d6efd;">
+        🚘 У вас есть принятый заказ — Нажмите, чтобы вернуться в чат с пассажиром
+    </a>
+    <div class="quick-call-box">
+        <div class="role-switcher">
+            <button type="button" id="btnRoleClient" class="role-btn active" onclick="selectRole('CLIENT')">🙋‍♂️ Я пассажир</button>
+            <button type="button" id="btnRoleDriver" class="role-btn" onclick="selectRole('MASTER')">🚘 Я водитель</button>
+        </div>
+
+        <h1 id="formHeading">🚕 Уехать по Мирному прямо сейчас</h1>
+        <p id="formSubheading">Укажите откуда, куда и цену — водители увидят заявку мгновенно</p>
+
+        <form th:action="@{/rides/create}" method="post" class="fast-form" onsubmit="return handleFormSubmit(this)">
+            <input type="hidden" name="deviceId" id="rideDeviceId">
+            <input type="hidden" name="role" id="roleInput" value="CLIENT">
+            <input type="hidden" name="routeDirection" id="directionInput" value="CITY">
+            <!-- Скрытое поле title, куда перед отправкой склеится "Откуда → Куда" -->
+            <input type="hidden" name="title" id="combinedTitleInput">
+
+            <div class="dir-selector">
+                <button type="button" id="dirCity" class="dir-btn active" onclick="selectDirection('CITY')">🏙 По городу</button>
+                <button type="button" id="dirPlesetsk" class="dir-btn" onclick="selectDirection('PLESETSK')">🚆 В Плесецк</button>
+                <button type="button" id="dirIntercity" class="dir-btn" onclick="selectDirection('INTERCITY')">🚗 Межгород</button>
+            </div>
+
+
+
+            <!-- Раздельный ввод Откуда / Куда с независимым автодополнением улиц -->
+            <div class="route-split-box">
+                <div class="route-fields-col">
+                    <div class="route-autocomplete-wrap">
+                        <input type="text" id="fromInput" autocomplete="off"
+                               placeholder="🟢 Откуда (напр.: ул. Ленина 14)" required>
+                        <div id="fromSuggestions" class="suggestions-dropdown"></div>
+                    </div>
+                    <div class="route-autocomplete-wrap">
+                        <input type="text" id="toInput" autocomplete="off"
+                               placeholder="🏁 Куда (напр.: ТЦ Чайка)" required>
+                        <div id="toSuggestions" class="suggestions-dropdown"></div>
+                    </div>
+                </div>
+                <button type="button" class="swap-btn" onclick="swapRoutePoints()" title="Поменять местами">⇅</button>
+            </div>
+
+            <div class="chips-row">
+                <button type="button" class="price-chip" onclick="setPrice('100 ₽')">100 ₽</button>
+                <button type="button" class="price-chip" onclick="setPrice('150 ₽')">150 ₽</button>
+                <button type="button" class="price-chip" onclick="setPrice('200 ₽')">200 ₽</button>
+                <button type="button" class="price-chip" onclick="setPrice('По договорённости')">Договорная</button>
+            </div>
+            <input type="text" name="price" id="priceInput" placeholder="Цена поездки (например: 100 ₽)">
+            <input type="tel" name="contactPhone" id="phoneInput" placeholder="Ваш номер телефона (+7...)" required>
+
+            <button type="button" id="commentToggleBtn" class="comment-toggle-btn" onclick="toggleComment()">
+                <span>💬 Добавить комментарий (багаж, дети, время)</span>
+                <span id="commentArrow">▼</span>
+            </button>
+
+            <div id="commentBox" class="comment-box">
+                <input type="text" name="details" id="detailsInput" placeholder="Комментарий (напр.: к поезду в 21:30, 2 человека)">
+                <div class="chips-row">
+                    <button type="button" class="route-chip" onclick="addDetailTag('С багажом')">🧳 С багажом</button>
+                    <button type="button" class="route-chip" onclick="addDetailTag('С ребёнком')">👶 С ребёнком</button>
+                    <button type="button" class="route-chip" onclick="addDetailTag('Доставка')">📦 Доставка</button>
+                    <button type="button" class="route-chip" onclick="addDetailTag('Срочно')">⚡ Срочно</button>
+                </div>
+            </div>
+
+            <button type="submit" id="submitRideBtn" class="btn-go">🚕 Опубликовать заявку</button>
+        </form>
+    </div>
+
+    <div class="radar-bar">
+        <div>
+            <div style="font-size:14px; font-weight:800; color:#0f172a;">📡 Радар новых заказов</div>
+            <div id="radarStatusText" style="font-size:12px; color:#64748b;">Выключен (нажмите, чтобы слышать заявки)</div>
+        </div>
+        <button type="button" id="radarToggleBtn" class="radar-btn" onclick="toggleRadar()">🔔 Включить</button>
+    </div>
+
+    <div class="dir-tabs">
+        <a href="/rides" class="dir-tab" th:classappend="${selectedDir == null} ? 'active'">Все</a>
+        <a href="/rides?dir=CITY" class="dir-tab" th:classappend="${selectedDir == 'CITY'} ? 'active'">🏙 По городу</a>
+        <a href="/rides?dir=PLESETSK" class="dir-tab" th:classappend="${selectedDir == 'PLESETSK'} ? 'active'">🚆 ст. Плесецкая</a>
+        <a href="/rides?dir=INTERCITY" class="dir-tab" th:classappend="${selectedDir == 'INTERCITY'} ? 'active'">🚗 Межгород</a>
+    </div>
+
+    <div id="ridesListContainer">
+        <div th:if="${rides.isEmpty()}" class="card" style="text-align:center; color:#78350f;">
+            Сейчас свободных заявок нет. Заполните форму выше, чтобы вызвать машину!
+        </div>
+
+        <div th:each="r : ${rides}" class="card" th:attr="data-ride-id=${r.id}">
+            <div class="card-top">
+                <div>
+                    <span th:if="${r.role == 'MASTER'}" class="badge badge-driver">🚘 Водитель свободен</span>
+                    <span th:if="${r.role != 'MASTER'}" class="badge badge-passenger">🙋‍♂️ Ищу машину</span>
+                </div>
+                <span class="badge-price" th:text="${r.price != null ? r.price : 'По договорённости'}">250 ₽</span>
+            </div>
+            <div class="card-title" th:text="${r.title}">Адрес</div>
+            <div class="desc">
+                <span th:text="${r.details}">Детали</span> •
+                <span th:if="${r.expiresAt != null}" th:text="'актуально до ' + ${#temporals.format(r.expiresAt, 'HH:mm')}">Время</span>
+            </div>
+            <div>
+                <a th:href="@{/request/{id}(id=${r.id})}" class="call-btn" style="background:#0d6efd;">💬 Чат / Взять заказ</a>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Блок недавних выполненных поездок (серые карточки для живого вида сервиса) -->
+    <div style="margin-top: 20px;">
+        <div style="font-size: 13px; font-weight: 700; color: #64748b; margin-bottom: 8px; padding-left: 4px;">
+            🕒 Недавно выполненные поездки в Мирном
+        </div>
+
+        <!-- Реальные завершённые поездки из базы за последние 24 часа -->
+        <div th:each="cr : ${completedRides}" class="card" style="background: #f8fafc; border-color: #e2e8f0; opacity: 0.78;">
+            <div class="card-top">
+                <span class="badge" style="background: #e2e8f0; color: #475569;">✅ Заказ выполнен</span>
+                <span class="badge-price" style="background: #e2e8f0; color: #475569;" th:text="${cr.price}">250 ₽</span>
+            </div>
+            <div class="card-title" style="color: #475569;" th:text="${cr.title}">Маршрут</div>
+            <div class="desc" style="margin-bottom: 0; color: #64748b;" th:text="${cr.details}">Детали</div>
+        </div>
+
+        <!-- Стартовые примеры (показываются автоматически, пока реальных выполненных меньше 3) -->
+        <th:block th:if="${completedRides == null or completedRides.size() < 3}">
+            <div class="card" style="background: #f8fafc; border-color: #e2e8f0; opacity: 0.75;">
+                <div class="card-top">
+                    <span class="badge" style="background: #e2e8f0; color: #475569;">✅ Заказ выполнен</span>
+                    <span class="badge-price" style="background: #e2e8f0; color: #475569;">250 ₽</span>
+                </div>
+                <div class="card-title" style="color: #475569;">ул. Ленина 18 → КПП-1</div>
+                <div class="desc" style="margin-bottom: 0; color: #64748b;">Поездка по городу • Водитель назначен за 2 мин</div>
+            </div>
+
+            <div class="card" style="background: #f8fafc; border-color: #e2e8f0; opacity: 0.75;">
+                <div class="card-top">
+                    <span class="badge" style="background: #e2e8f0; color: #475569;">✅ Заказ выполнен</span>
+                    <span class="badge-price" style="background: #e2e8f0; color: #475569;">500 ₽</span>
+                </div>
+                <div class="card-title" style="color: #475569;">ул. Гагарина 2 → Вокзал (ст. Плесецкая)</div>
+                <div class="desc" style="margin-bottom: 0; color: #64748b;">Мирный ↔ ст. Плесецкая • С багажом</div>
+            </div>
+
+            <div class="card" style="background: #f8fafc; border-color: #e2e8f0; opacity: 0.75;">
+                <div class="card-top">
+                    <span class="badge" style="background: #e2e8f0; color: #475569;">✅ Заказ выполнен</span>
+                    <span class="badge-price" style="background: #e2e8f0; color: #475569;">200 ₽</span>
+                </div>
+                <div class="card-title" style="color: #475569;">ТЦ Чайка → ул. Циргвава 9</div>
+                <div class="desc" style="margin-bottom: 0; color: #64748b;">Поездка по городу</div>
+            </div>
+        </th:block>
+    </div>
+
+</div>
+<script>
+    let myDeviceId = localStorage.getItem('mirny_device_id');
+    if (!myDeviceId) {
+        myDeviceId = 'dev-' + Math.random().toString(36).substring(2, 12) + Date.now();
+        localStorage.setItem('mirny_device_id', myDeviceId);
+    }
+    document.getElementById('rideDeviceId').value = myDeviceId;
+
+    // Проверка активного заказа заказчика
+    const savedOrderUrl = localStorage.getItem('mirny_active_order_url');
+    if (savedOrderUrl) {
+        const orderId = savedOrderUrl.split('/').pop();
+        fetch('/api/v1/requests/' + orderId + '/status')
+            .then(res => res.json())
+            .then(st => {
+                if (st.status !== 'CLOSED') {
+                    const banner = document.getElementById('myActiveOrderBanner');
+                    banner.href = savedOrderUrl;
+                    banner.style.display = 'block';
+                } else {
+                    localStorage.removeItem('mirny_active_order_url');
+                }
+            });
+    }
+
+    // Проверка принятого заказа водителя
+    const driverOrderUrl = localStorage.getItem('mirny_driver_order_url');
+    if (driverOrderUrl) {
+        const dOrderId = driverOrderUrl.split('/').pop();
+        fetch('/api/v1/requests/' + dOrderId + '/status')
+            .then(res => res.json())
+            .then(st => {
+                if (st.status !== 'CLOSED') {
+                    const dBanner = document.getElementById('driverActiveOrderBanner');
+                    dBanner.href = driverOrderUrl;
+                    dBanner.style.display = 'block';
+                } else {
+                    localStorage.removeItem('mirny_driver_order_url');
+                }
+            });
+    }
+
+    const phoneInput = document.getElementById('phoneInput');
+    if (localStorage.getItem('mirny_user_phone')) {
+        phoneInput.value = localStorage.getItem('mirny_user_phone');
+    }
+
+    // --- АВТОДОПОЛНЕНИЕ УЛИЦ И ОБЪЕКТОВ Г. МИРНЫЙ ДЛЯ ОБОИХ ПОЛЕЙ ---
+    const mirnyPlaces = [
+        "ул. Ленина", "ул. Гагарина", "ул. Советская", "ул. Дзержинского",
+        "ул. Космонавтов", "ул. Неделина", "ул. Ломоносова", "ул. Мира",
+        "ул. Циргвава", "ул. Чайковского", "ул. Степанченко", "ул. Овчинникова",
+        "ул. Кирова", "ул. Комсомольская", "ул. Кооперативная", "ул. Лесная",
+        "ул. Пушкина", "ул. Рабочая", "ул. Строителей", "ул. Заозерная",
+        "ул. Береговая", "ул. Березовая", "ул. Дружбы", "ул. Промышленная",
+        "ул. 40 лет Октября", "ул. Тихонова", "ул. Павлова",
+        "пер. Бетонный", "пер. Молодежный", "пер. Школьный", "пл. Ленина",
+        "КПП-1", "КПП-2", "Вокзал (ст. Плесецкая)", "Госпиталь",
+        "ГДО", "ТЦ Чайка", "Универмаг", "Автостанция", "Поликлиника", "Бассейн"
+    ];
+
+    const fromInputEl = document.getElementById('fromInput');
+    const toInputEl = document.getElementById('toInput');
+    const fromSugEl = document.getElementById('fromSuggestions');
+    const toSugEl = document.getElementById('toSuggestions');
+
+    function setupAutocomplete(inputEl, dropdownEl) {
+        inputEl.addEventListener('input', function() {
+            const query = this.value.trim().toLowerCase();
+
+            // Подсказываем от 2 букв, пока пользователь не начал вводить номер дома
+            if (query.length < 2 || /\d/.test(query)) {
+                dropdownEl.style.display = 'none';
+                return;
+            }
+
+            const matches = mirnyPlaces.filter(place =>
+                place.toLowerCase().includes(query)
+            ).slice(0, 6);
+
+            if (matches.length === 0) {
+                dropdownEl.style.display = 'none';
+                return;
+            }
+
+            dropdownEl.innerHTML = '';
+            matches.forEach(place => {
+                const div = document.createElement('div');
+                div.className = 'suggestion-item';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.innerText = '📍 ' + place;
+
+                const hintSpan = document.createElement('span');
+                hintSpan.style.fontSize = '11px';
+                hintSpan.style.color = '#9ca3af';
+                hintSpan.innerText = 'выбрать';
+
+                div.appendChild(nameSpan);
+                div.appendChild(hintSpan);
+
+                div.onclick = function() {
+                    inputEl.value = place + ' ';
+                    dropdownEl.style.display = 'none';
+                    if (place.includes('Плесецк')) {
+                        selectDirection('PLESETSK');
+                    }
+                    inputEl.focus();
+                };
+                dropdownEl.appendChild(div);
+            });
+            dropdownEl.style.display = 'block';
+        });
+    }
+
+    setupAutocomplete(fromInputEl, fromSugEl);
+    setupAutocomplete(toInputEl, toSugEl);
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.route-autocomplete-wrap')) {
+            fromSugEl.style.display = 'none';
+            toSugEl.style.display = 'none';
+        }
+    });
+
+    // Поменять местами Откуда и Куда
+    function swapRoutePoints() {
+        const temp = fromInputEl.value;
+        fromInputEl.value = toInputEl.value;
+        toInputEl.value = temp;
+        fromSugEl.style.display = 'none';
+        toSugEl.style.display = 'none';
+    }
+
+    // Умные чипы: если Откуда пусто — ставим туда, иначе в Куда
+    function addPoint(point, isPlesetsk = false) {
+        if (!fromInputEl.value.trim()) {
+            fromInputEl.value = point;
+            toInputEl.focus();
+        } else {
+            toInputEl.value = point;
+            toInputEl.focus();
+        }
+
+        if (isPlesetsk) {
+            selectDirection('PLESETSK');
+        }
+        fromSugEl.style.display = 'none';
+        toSugEl.style.display = 'none';
+    }
+
+    function clearRoute() {
+        fromInputEl.value = '';
+        toInputEl.value = '';
+        fromSugEl.style.display = 'none';
+        toSugEl.style.display = 'none';
+        fromInputEl.focus();
+    }
+
+    function selectRole(role) {
+        document.getElementById('roleInput').value = role;
+        document.getElementById('btnRoleClient').classList.toggle('active', role === 'CLIENT');
+        document.getElementById('btnRoleDriver').classList.toggle('active', role === 'MASTER');
+
+        const heading = document.getElementById('formHeading');
+        const subheading = document.getElementById('formSubheading');
+        const submitBtn = document.getElementById('submitRideBtn');
+
+        if (role === 'MASTER') {
+            heading.innerText = '🚘 Взять попутчиков из Мирного';
+            subheading.innerText = 'Укажите откуда, куда, время выезда и цену за место';
+            fromInputEl.placeholder = '🟢 Откуда выезжаете (напр.: Мирный, Ленина 14)';
+            toInputEl.placeholder = '🏁 Куда едете (напр.: Вокзал Плесецк в 21:00)';
+            submitBtn.innerText = '🚘 Опубликовать свободные места';
+        } else {
+            heading.innerText = '🚕 Уехать по Мирному прямо сейчас';
+            subheading.innerText = 'Укажите откуда, куда и цену — водители увидят заявку мгновенно';
+            fromInputEl.placeholder = '🟢 Откуда (напр.: ул. Ленина 14)';
+            toInputEl.placeholder = '🏁 Куда (напр.: ТЦ Чайка)';
+            submitBtn.innerText = '🚕 Опубликовать заявку';
+        }
+    }
+
+    function selectDirection(dir) {
+        document.getElementById('directionInput').value = dir;
+        document.getElementById('dirCity').classList.toggle('active', dir === 'CITY');
+        document.getElementById('dirPlesetsk').classList.toggle('active', dir === 'PLESETSK');
+        document.getElementById('dirIntercity').classList.toggle('active', dir === 'INTERCITY');
+
+        const priceInp = document.getElementById('priceInput');
+        if (dir === 'PLESETSK' && !priceInp.value.trim()) {
+            priceInp.value = '500 ₽';
+        }
+    }
+
+    function toggleComment() {
+        const box = document.getElementById('commentBox');
+        const arrow = document.getElementById('commentArrow');
+        const isOpen = box.classList.toggle('open');
+        arrow.innerText = isOpen ? '▲' : '▼';
+        if (isOpen) document.getElementById('detailsInput').focus();
+    }
+
+    function addDetailTag(tag) {
+        const detailsInp = document.getElementById('detailsInput');
+        const val = detailsInp.value.trim();
+        if (!val.includes(tag)) {
+            detailsInp.value = val ? val + ', ' + tag : tag;
+        }
+    }
+
+    // Склеиваем Откуда → Куда в поле title перед отправкой на сервер
+    function handleFormSubmit(form) {
+        const fromVal = fromInputEl.value.trim();
+        const toVal = toInputEl.value.trim();
+        document.getElementById('combinedTitleInput').value = fromVal + ' → ' + toVal;
+
+        if (phoneInput.value.trim()) {
+            localStorage.setItem('mirny_user_phone', phoneInput.value.trim());
+        }
+        const btn = document.getElementById('submitRideBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = '⏳ Публикуем заявку...';
+        }
+        return true;
+    }
+
+    function setPrice(val) {
+        document.getElementById('priceInput').value = val;
+    }
+    // --- ЗВУКОВОЙ РАДАР ЗАКАЗОВ ДЛЯ ВОДИТЕЛЕЙ ---
+    let radarActive = false;
+    let radarTimer = null;
+    let audioCtx = null;
+
+    let knownRideIds = new Set(
+        Array.from(document.querySelectorAll('[data-ride-id]'))
+             .map(el => Number(el.getAttribute('data-ride-id')))
+    );
+
+    function playRadarPing(isNewOrder = true) {
+        try {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+
+            if (isNewOrder) {
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(880.00, audioCtx.currentTime + 0.16);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.65);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.65);
+            } else {
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            }
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+        } catch (e) {}
+    }
+
+    function toggleRadar() {
+        const btn = document.getElementById('radarToggleBtn');
+        const statusText = document.getElementById('radarStatusText');
+        radarActive = !radarActive;
+
+        if (radarActive) {
+            playRadarPing(false);
+            btn.innerText = '🟢 Радар активен';
+            btn.style.background = '#16a34a';
+            statusText.innerText = 'Сканируем эфир каждые 4 сек...';
+            statusText.style.color = '#15803d';
+
+            checkNewRides();
+            radarTimer = setInterval(checkNewRides, 4000);
+        } else {
+            clearInterval(radarTimer);
+            btn.innerText = '🔔 Включить';
+            btn.style.background = '#0f172a';
+            statusText.innerText = 'Выключен (нажмите, чтобы слышать заявки)';
+            statusText.style.color = '#64748b';
+        }
+    }
+
+    function checkNewRides() {
+        const params = new URLSearchParams(window.location.search);
+        const dir = params.get('dir') || '';
+        const url = '/api/v1/rides/open' + (dir ? '?dir=' + encodeURIComponent(dir) : '');
+
+        fetch(url)
+            .then(res => res.json())
+            .then(rides => {
+                let hasBrandNew = false;
+                const currentIds = new Set();
+
+                rides.forEach(r => {
+                    currentIds.add(r.id);
+                    if (!knownRideIds.has(r.id)) {
+                        hasBrandNew = true;
+                    }
+                });
+
+                if (hasBrandNew) {
+                    playRadarPing(true);
+                }
+
+                if (hasBrandNew || currentIds.size !== knownRideIds.size) {
+                    knownRideIds = currentIds;
+                    renderRidesList(rides);
+                }
+            })
+            .catch(() => {});
+    }
+
+    function renderRidesList(rides) {
+        const container = document.getElementById('ridesListContainer');
+        container.innerHTML = '';
+
+        if (!rides || rides.length === 0) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'card';
+            emptyDiv.style.textAlign = 'center';
+            emptyDiv.style.color = '#78350f';
+            emptyDiv.innerText = 'Сейчас свободных заявок нет. Заполните форму выше, чтобы вызвать машину!';
+            container.appendChild(emptyDiv);
+            return;
+        }
+
+        rides.forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.setAttribute('data-ride-id', r.id);
+
+            const top = document.createElement('div');
+            top.className = 'card-top';
+
+            const roleWrap = document.createElement('div');
+            const badge = document.createElement('span');
+            badge.className = r.role === 'MASTER' ? 'badge badge-driver' : 'badge badge-passenger';
+            badge.innerText = r.role === 'MASTER' ? '🚘 Водитель свободен' : '🙋‍♂️ Ищу машину';
+            roleWrap.appendChild(badge);
+
+            const priceSpan = document.createElement('span');
+            priceSpan.className = 'badge-price';
+            priceSpan.innerText = r.price;
+
+            top.appendChild(roleWrap);
+            top.appendChild(priceSpan);
+
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'card-title';
+            titleDiv.innerText = r.title;
+
+            const descDiv = document.createElement('div');
+            descDiv.className = 'desc';
+            descDiv.innerText = r.details + (r.expiresAt ? ' • актуально до ' + r.expiresAt : '');
+
+            const btnWrap = document.createElement('div');
+            const link = document.createElement('a');
+            link.href = '/request/' + r.id;
+            link.className = 'call-btn';
+            link.style.background = '#0d6efd';
+            link.innerText = '💬 Чат / Взять заказ';
+            btnWrap.appendChild(link);
+
+            card.appendChild(top);
+            card.appendChild(titleDiv);
+            card.appendChild(descDiv);
+            card.appendChild(btnWrap);
+
+            container.appendChild(card);
+        });
+    }
+</script>
+
+</body>
+</html>

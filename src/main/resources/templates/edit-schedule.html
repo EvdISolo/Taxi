@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактировать расписание — Онлайн Мирный</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f0f2f5; color: #1c1e21; margin: 0; padding: 20px; }
+        .container { max-width: 700px; margin: 40px auto; }
+        .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+        .card-header { background: #0f766e; color: #fff; padding: 14px 20px; font-weight: 600; font-size: 16px; }
+        .card-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #495057; }
+        input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #ced4da; border-radius: 6px; font-size: 14px; box-sizing: border-box; font-family: inherit; }
+        .btn { padding: 9px 18px; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-success { background: #198754; color: #fff; }
+        .btn-outline-secondary { background: #fff; color: #495057; border: 1px solid #ced4da; }
+        .actions { display: flex; justify-content: space-between; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div class="card-header">✏️ Редактирование расписания / справочной информации</div>
+        <form th:action="@{/admin/schedules/{id}/edit(id=${schedule.id})}" method="post" class="card-body">
+            <div>
+                <label>Тип раздела</label>
+                <select name="type">
+                    <option value="BUS" th:selected="${schedule.type == 'BUS'}">🚌 Автобусы</option>
+                    <option value="TRAIN" th:selected="${schedule.type == 'TRAIN'}">🚆 Поезда</option>
+                    <option value="EMERGENCY" th:selected="${schedule.type == 'EMERGENCY'}">🚨 Экстренные службы</option>
+                    <option value="INFO" th:selected="${schedule.type == 'INFO'}">🏛 Учреждения (МФЦ, больница)</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Заголовок (например: Автобус №101 Мирный — ст. Плесецкая)</label>
+                <input type="text" name="title" th:value="${schedule.title}" required>
+            </div>
+
+            <div>
+                <label>Текст расписания или телефоны (поддерживает переносы строк)</label>
+                <textarea name="content" rows="7" th:text="${schedule.content}" required></textarea>
+            </div>
+
+            <div>
+                <label>Порядок сортировки (1 — выше всех)</label>
+                <input type="number" name="sortOrder" th:value="${schedule.sortOrder}">
+            </div>
+
+            <div class="actions">
+                <a href="/admin" class="btn btn-outline-secondary">← Отмена</a>
+                <button type="submit" class="btn btn-success">Сохранить изменения</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
