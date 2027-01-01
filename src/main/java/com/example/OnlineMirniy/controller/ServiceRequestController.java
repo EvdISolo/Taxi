@@ -6,6 +6,7 @@ import com.example.OnlineMirniy.repository.ServiceRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -16,6 +17,11 @@ public class ServiceRequestController {
 
     private final ServiceRequestRepository requestRepository;
     private final CategoryRepository categoryRepository;
+    private String contactPhone;
+    private String deviceId;
+    private Long userId; // ID авторизованного пользователя из таблицы app_users
+
+
 
     // 1. Получить все актуальные запросы (или отфильтровать по categoryId)
     @GetMapping

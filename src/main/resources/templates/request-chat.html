@@ -1,174 +1,432 @@
 <!DOCTYPE html>
-<html xmlns:th="http://thymeleaf.org" lang="ru">
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
 <head>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <meta name="theme-color" content="#0F172A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Онлайн Мирный">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Заказ и чат — Онлайн Мирный</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Чат заказа — Онлайн Мирный</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f4f7; color: #1c1e21; }
-        .container { max-width: 680px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; min-height: 100vh; }
-        .back-link { display: inline-block; margin-bottom: 10px; color: #0d6efd; text-decoration: none; font-weight: 700; font-size: 14px; }
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            background: #e2e8f0;
+            color: #0f172a;
+        }
 
-        .req-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.07); border: 2px solid #fbbf24; }
-        .req-card.taken { border-color: #16a34a; }
+        .app-shell {
+            max-width: 640px;
+            margin: 0 auto;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            background: #eef2f6;
+            box-shadow: 0 0 28px rgba(15, 23, 42, 0.12);
+        }
 
-        .status-banner { padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+        .top-nav {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 11px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .back-link {
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.1);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 10px;
+        }
+        .back-link:hover { background: rgba(255, 255, 255, 0.18); }
+
+        .role-badge {
+            font-size: 12px;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-weight: 800;
+        }
+        .role-client { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .role-driver { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+        .order-summary {
+            background: #ffffff;
+            margin: 10px 10px 0 10px;
+            border-radius: 18px;
+            padding: 14px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+            border: 1.5px solid #f59e0b;
+            flex-shrink: 0;
+        }
+        .order-summary.taken { border-color: #10b981; }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .status-pill {
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            flex: 1;
+        }
         .status-open { background: #fef3c7; color: #92400e; }
-        .status-taken { background: #16a34a; color: #fff; }
+        .status-taken { background: #10b981; color: #ffffff; }
 
-        .route-highlight { background: #f8fafc; border-left: 5px solid #0d6efd; padding: 12px 14px; border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: background 0.15s; }
-        .route-highlight:active { background: #e2e8f0; }
-        .route-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700; margin-bottom: 3px; display: flex; justify-content: space-between; }
-        .route-text { font-size: 19px; font-weight: 800; color: #0f172a; line-height: 1.3; }
-        .copy-badge { color: #0d6efd; font-weight: 700; }
+        .action-group { display: flex; gap: 6px; }
+        .btn-action {
+            border: none;
+            padding: 7px 11px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .route-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #0f172a;
+            padding: 10px 12px;
+            border-radius: 11px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+        .route-title { font-size: 16px; font-weight: 800; color: #0f172a; line-height: 1.3; }
+        .copy-hint { color: #2563eb; text-transform: none; }
 
-        .car-highlight { background: #dcfce7; border: 2px solid #22c55e; padding: 12px 14px; border-radius: 10px; margin-bottom: 12px; }
-        .car-label { font-size: 11px; text-transform: uppercase; color: #15803d; font-weight: 800; margin-bottom: 3px; }
-        .car-text { font-size: 18px; font-weight: 800; color: #14532d; }
+        .car-box {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #ffffff;
+            padding: 11px 13px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+        .car-label { font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase; margin-bottom: 3px; }
+        .car-info { font-size: 15.5px; font-weight: 800; color: #ffffff; }
+        .plate-tag {
+            display: inline-block;
+            background: #ffffff;
+            border: 1.5px solid #0f172a;
+            color: #0f172a;
+            padding: 1px 8px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 14.5px;
+            font-weight: 900;
+            margin-left: 5px;
+        }
 
-        .price-pill { display: inline-block; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 14px; margin-right: 6px; }
-        .take-box { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 12px; margin-top: 12px; }
-        .take-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-        .take-form input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
-        .btn-take { background: #16a34a; color: #fff; border: none; padding: 11px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+        .details-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: #475569; }
+        .price-tag { background: #dcfce7; color: #15803d; padding: 3px 9px; border-radius: 7px; font-weight: 800; }
 
-        .chat-box { flex: 1; background: #fff; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 12px; }
-        .chat-header { font-size: 14px; font-weight: 700; color: #4b5563; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        .role-indicator { font-size: 12px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
-        .role-client-badge { background: #f3e8ff; color: #6d28d9; }
-        .role-driver-badge { background: #dbeafe; color: #1d4ed8; }
+        .btn-call {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            text-decoration: none;
+            padding: 11px;
+            border-radius: 11px;
+            font-size: 15px;
+            font-weight: 800;
+            margin-top: 8px;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+        }
+        .phone-hint { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 7px 10px; border-radius: 9px; margin-top: 8px; text-align: center; }
 
-        .messages-list { flex: 1; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-        .msg { padding: 10px 13px; border-radius: 12px; max-width: 85%; font-size: 14px; line-height: 1.4; }
-        .msg-driver { background: #eff6ff; border: 1px solid #bfdbfe; align-self: flex-start; }
-        .msg-client { background: #f3e8ff; border: 1px solid #e9d5ff; align-self: flex-end; }
-        .msg-system { background: #dcfce7; color: #15803d; align-self: center; font-weight: 700; font-size: 13px; text-align: center; }
-        .msg-meta { font-size: 11px; font-weight: 700; color: #4b5563; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 10px; }
+        .take-panel { background: #fffbeb; border: 1px solid #fde68a; padding: 10px; border-radius: 11px; margin-top: 8px; }
+        .take-form { display: flex; gap: 6px; margin-top: 6px; }
+        .take-form input { flex: 1; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; }
+        .take-form input:focus { border-color: #f59e0b; }
+        .btn-take { background: #0f172a; color: #fbbf24; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap; }
 
-        .send-panel { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
-        .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; scrollbar-width: none; }
-        .quick-chips::-webkit-scrollbar { display: none; }
-        .chip-btn { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 16px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #334155; white-space: nowrap; cursor: pointer; }
-        .chip-btn:active { background: #cbd5e1; }
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .empty-chat {
+            margin: auto;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 12px 18px;
+            border-radius: 14px;
+        }
 
-        .input-row { display: flex; gap: 8px; }
-        .input-row input { flex: 1; padding: 11px 14px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; outline: none; }
-        .btn-send { background: #0d6efd; color: #fff; border: none; padding: 11px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+        .msg {
+            padding: 9px 13px;
+            border-radius: 16px;
+            max-width: 80%;
+            font-size: 14.5px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+        .msg-driver {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .msg-client {
+            background: #0f172a;
+            color: #ffffff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        .msg-system {
+            background: #e2e8f0;
+            color: #334155;
+            align-self: center;
+            font-weight: 700;
+            font-size: 12px;
+            text-align: center;
+            border-radius: 10px;
+            padding: 5px 12px;
+            max-width: 92%;
+        }
+        .msg-meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            opacity: 0.75;
+            margin-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .composer {
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+            padding: 8px 12px 12px 12px;
+            flex-shrink: 0;
+        }
+        .chips-scroll {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scrollbar-width: none;
+        }
+        .chips-scroll::-webkit-scrollbar { display: none; }
+        .quick-chip {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 18px;
+            padding: 6px 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .quick-chip:active { background: #f59e0b; border-color: #f59e0b; }
+
+        .input-bar { display: flex; gap: 8px; align-items: center; }
+        .input-bar input {
+            flex: 1;
+            padding: 11px 16px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 22px;
+            font-size: 16px;
+            outline: none;
+            background: #f8fafc;
+        }
+        .input-bar input:focus { border-color: #0f172a; background: #ffffff; }
+        .btn-send {
+            background: #0f172a;
+            color: #fbbf24;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .btn-send:active { transform: scale(0.94); }
     </style>
 </head>
 <body>
-<div class="container">
-    <a th:href="${req.requestType == 'RIDE' ? '/rides' : '/'}" class="back-link">← Вернуться к списку</a>
+<div class="app-shell">
+    <div class="top-nav">
+        <a th:href="${req.requestType == 'RIDE' ? '/rides' : '/'}" class="back-link">← К поездкам</a>
+        <span id="myRoleBadge" class="role-badge"></span>
+    </div>
 
-    <div id="reqCard" class="req-card" th:classappend="${req.status == 'TAKEN'} ? 'taken'">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-            <div id="statusBanner" class="status-banner" style="margin:0; flex:1;" th:classappend="${req.status == 'TAKEN'} ? 'status-taken' : 'status-open'">
-                <span th:if="${req.status != 'TAKEN'}">⏳ Ищем исполнителя...</span>
-                <span th:if="${req.status == 'TAKEN'}" th:text="'✅ Заказ принят (закроется в ' + ${#temporals.format(req.expiresAt, 'HH:mm')} + ')'">Заказ принят</span>
+    <div id="reqCard" class="order-summary" th:classappend="${req.status == 'TAKEN'} ? 'taken'">
+        <div class="status-row">
+            <div id="statusBanner" class="status-pill" th:classappend="${req.status == 'TAKEN'} ? 'status-taken' : 'status-open'">
+                <span th:if="${req.status != 'TAKEN' and req.role != 'MASTER'}">⏳ Ищем водителя...</span>
+                <span th:if="${req.status != 'TAKEN' and req.role == 'MASTER'}">⏳ Водитель ждёт попутчика...</span>
+                <span th:if="${req.status == 'TAKEN'}" th:text="'✅ Принят (до ' + ${#temporals.format(req.expiresAt, 'HH:mm')} + ')'">Заказ принят</span>
             </div>
 
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div class="action-group">
                 <form id="releaseOrderForm" style="display:none;" th:action="@{/request/{id}/release(id=${req.id})}" method="post" onsubmit="return confirmRelease()">
-                    <button type="submit" style="background:#f59e0b; color:#fff; border:none; padding:9px 10px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">↩️ Отказаться</button>
+                    <button type="submit" class="btn-action" style="background:#f59e0b; color:#0f172a;">↩️ Отказаться</button>
                 </form>
 
                 <form id="closeOrderForm" style="display:none;" th:action="@{/request/{id}/close(id=${req.id})}" method="post" onsubmit="return clearOrderAndSubmit()">
                     <input type="hidden" name="deviceId" id="closeDeviceId">
-                    <button type="submit" id="closeOrderBtn" style="background:#dc3545; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">🏁 Завершить</button>
+                    <button type="submit" id="closeOrderBtn" class="btn-action" style="background:#ef4444;">🏁 Завершить</button>
                 </form>
             </div>
         </div>
 
-        <div class="route-highlight" onclick="copyRouteAddress()" title="Нажмите, чтобы скопировать адрес">
-            <div class="route-label">
-                <span>📍 Адрес / Маршрут</span>
-                <span id="copyStatus" class="copy-badge">📋 Копировать</span>
+        <div class="route-box" onclick="copyRouteAddress()" title="Нажмите, чтобы скопировать маршрут">
+            <div class="route-header">
+                <span>📍 Маршрут</span>
+                <span id="copyStatus" class="copy-hint">📋 Копировать</span>
             </div>
-            <div id="routeText" class="route-text" th:text="${req.title}">Ленина 14 -> Чайка</div>
+            <div id="routeText" class="route-title" th:text="${req.title}">ул. Ленина 14 → ТЦ Чайка</div>
         </div>
 
-        <div id="carHighlightBox" class="car-highlight" th:style="${req.status == 'TAKEN'} ? 'display:block;' : 'display:none;'">
-            <div class="car-label">🚘 Назначен водитель / Автомобиль</div>
-            <div id="carHighlightText" class="car-text" th:text="${req.takenByInfo}">Серый Логан 452</div>
+        <div id="carHighlightBox" class="car-box" th:style="${req.status == 'TAKEN'} ? 'display:block;' : 'display:none;'">
+            <div class="car-label" th:text="${req.role == 'MASTER'} ? '🙋‍♂️ Статус поездки' : '🚘 Назначен автомобиль'">🚘 Назначен автомобиль</div>
+            <div id="carHighlightText" class="car-info" th:text="${req.takenByInfo}">Белый Солярис к452мо</div>
         </div>
 
-        <div style="margin-bottom:12px;">
-            <span class="price-pill" th:if="${req.price != null}" th:text="${req.price}">250 ₽</span>
-            <span style="font-size:14px; color:#374151;" th:text="${req.details}">Подробности</span>
+        <div class="details-row">
+            <span class="price-tag" th:if="${req.price != null}" th:text="${req.price}">250 ₽</span>
+            <span th:text="${req.details}">Подробности</span>
         </div>
 
-        <div id="phoneBlock" style="margin-bottom: 6px;">
+        <div id="phoneBlock">
             <a th:if="${req.status == 'TAKEN'}"
                th:href="'tel:' + ${req.contactPhone}"
-               style="display:inline-block; background:#16a34a; color:#fff; text-decoration:none; padding:9px 14px; border-radius:10px; font-size:14px; font-weight:700;"
-               th:text="'📞 Позвонить: ' + ${req.contactPhone}">Позвонить</a>
+               class="btn-call"
+               th:text="(${req.role == 'MASTER'} ? '📞 Позвонить водителю: ' : '📞 Позвонить клиенту: ') + ${req.contactPhone}">Позвонить</a>
 
-            <div id="phoneLockHint" th:if="${req.status != 'TAKEN'}" style="font-size:12px; color:#6b7280; background:#f3f4f6; padding:8px 12px; border-radius:8px; display:inline-block;">
-                🔒 Номер телефона заказчика откроется сразу после нажатия «Забрать заказ»
+            <div id="phoneLockHint" th:if="${req.status != 'TAKEN'}" class="phone-hint">
+                🔒 Номер телефона откроется после подтверждения поездки
             </div>
         </div>
 
-        <div id="takeBox" th:if="${req.status != 'TAKEN'}" class="take-box">
-            <div style="font-size:13px; font-weight:700; color:#92400e;">Готовы выполнить заказ? Укажите авто и номер:</div>
+        <div id="takeBoxDriver" th:if="${req.status != 'TAKEN' and req.role != 'MASTER'}" class="take-panel">
+            <div style="font-size:12px; font-weight:700; color:#92400e;">Укажите цвет, марку и номер авто:</div>
             <form th:action="@{/request/{id}/take(id=${req.id})}" method="post" class="take-form" onsubmit="saveDriverInfo(this)">
-                <input type="text" name="driverInfo" id="driverCarInput" placeholder="Напр.: Белый Солярис к452мо, буду через 3 мин" required>
-                <button type="submit" class="btn-take">✅ Забрать заказ</button>
+                <input type="text" name="driverInfo" id="driverCarInput" placeholder="Напр.: Белый Солярис к452мо" required>
+                <button type="submit" class="btn-take">✅ Взять</button>
+            </form>
+        </div>
+
+        <div id="takeBoxPassenger" th:if="${req.status != 'TAKEN' and req.role == 'MASTER'}" class="take-panel">
+            <div style="font-size:12px; font-weight:700; color:#92400e;">Хотите поехать с этим водителем?</div>
+            <form th:action="@{/request/{id}/take(id=${req.id})}" method="post" class="take-form" onsubmit="savePassengerBooking()">
+                <input type="hidden" name="driverInfo" value="Пассажир забронировал место">
+                <button type="submit" class="btn-take" style="width:100%;">🙋‍♂️ Забронировать место</button>
             </form>
         </div>
     </div>
-    <div class="chat-box">
-        <div class="chat-header">
-            <span>💬 Чат по заказу</span>
-            <span id="myRoleBadge" class="role-indicator"></span>
-        </div>
 
-        <div id="messagesList" class="messages-list">
-            <div th:if="${messages.isEmpty()}" style="text-align:center; color:#9ca3af; font-size:13px; margin:auto;">
-                Напишите сообщение, чтобы уточнить подъезд или время подачи!
+    <div id="messagesList" class="chat-area">
+        <div th:if="${messages.isEmpty()}" class="empty-chat" id="emptyChatHint">
+            Напишите сообщение или выберите быструю фразу ниже 👇
+        </div>
+        <div th:each="m : ${messages}" class="msg"
+             th:classappend="${m.senderRole == 'SYSTEM'} ? 'msg-system' : (${m.senderRole == 'CLIENT'} ? 'msg-client' : 'msg-driver')">
+            <div th:if="${m.senderRole != 'SYSTEM'}" class="msg-meta">
+                <span th:text="${m.senderName}">Имя</span>
+                <span th:text="${#temporals.format(m.createdAt, 'HH:mm')}">12:00</span>
             </div>
-            <div th:each="m : ${messages}" class="msg"
-                 th:classappend="${m.senderRole == 'SYSTEM'} ? 'msg-system' : (${m.senderRole == 'CLIENT'} ? 'msg-client' : 'msg-driver')">
-                <div th:if="${m.senderRole != 'SYSTEM'}" class="msg-meta">
-                    <span th:text="${m.senderName}">Имя</span>
-                    <span th:text="${#temporals.format(m.createdAt, 'HH:mm')}">12:00</span>
-                </div>
-                <div th:text="${m.text}">Текст</div>
-            </div>
+            <div th:text="${m.text}">Текст</div>
         </div>
     </div>
 
-    <div class="send-panel">
-        <div id="quickChips" class="quick-chips"></div>
-        <div class="input-row">
-            <input type="text" id="msgInput" placeholder="Напишите сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
-            <button type="button" class="btn-send" onclick="sendMessage()">Отправить</button>
+    <div class="composer">
+        <div id="quickChips" class="chips-scroll"></div>
+        <div class="input-bar">
+            <input type="text" id="msgInput" placeholder="Сообщение..." autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
+            <button type="button" class="btn-send" onclick="sendMessage()" title="Отправить">➤</button>
         </div>
     </div>
 </div>
-
 <script th:inline="javascript">
     const requestId = /*[[${req.id}]]*/ 0;
     const ownerDeviceId = /*[[${req.deviceId}]]*/ '';
+    const creatorRole = /*[[${req.role}]]*/ 'CLIENT';
     let currentStatus = /*[[${req.status}]]*/ 'OPEN';
     let lastMessageCount = /*[[${messages.size()}]]*/ 0;
 
     let myDeviceId = localStorage.getItem('mirny_device_id') || '';
     const isOwner = (ownerDeviceId && myDeviceId === ownerDeviceId);
 
-    const roleBadge = document.getElementById('myRoleBadge');
-    const myRole = isOwner ? 'CLIENT' : 'DRIVER';
+    const isDriverOffer = (creatorRole === 'MASTER');
+    const amIDriver = isDriverOffer ? isOwner : !isOwner;
+    const myRole = amIDriver ? 'DRIVER' : 'CLIENT';
 
-    // 1. Чипы быстрых фраз
+    const roleBadge = document.getElementById('myRoleBadge');
+
+    function formatCarInfo(rawText) {
+        if (!rawText) return '';
+        const safeText = rawText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        if (isDriverOffer) return safeText;
+        return safeText.replace(/([а-яА-Яa-zA-Z]?\s?\d{3}\s?[а-яА-Яa-zA-Z]{0,2})/g, '<span class="plate-tag">$1</span>');
+    }
+
+    const carTextEl = document.getElementById('carHighlightText');
+    if (carTextEl && carTextEl.innerText) {
+        carTextEl.innerHTML = formatCarInfo(carTextEl.innerText);
+    }
+
     const clientPhrases = ['Выхожу!', 'Жду у подъезда', 'Буду через 2 мин', 'Где вы стоите?'];
     const driverPhrases = ['Подъезжаю (2 мин)', 'На месте, жду', 'Выходите', 'Какой подъезд?'];
-    const phrases = isOwner ? clientPhrases : driverPhrases;
+    const phrases = amIDriver ? driverPhrases : clientPhrases;
 
-    document.getElementById('quickChips').innerHTML = phrases.map(p =>
-        `<button type="button" class="chip-btn" onclick="sendQuickText('${p}')">${p}</button>`
-    ).join('');
+    const chipsContainer = document.getElementById('quickChips');
+    phrases.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-chip';
+        btn.innerText = p;
+        btn.onclick = () => sendQuickText(p);
+        chipsContainer.appendChild(btn);
+    });
 
-    // 2. Настройка интерфейса под роль
     const closeForm = document.getElementById('closeOrderForm');
     const closeBtn = document.getElementById('closeOrderBtn');
     const releaseForm = document.getElementById('releaseOrderForm');
@@ -178,40 +436,44 @@
         localStorage.setItem('mirny_active_order_url', '/request/' + requestId);
         closeForm.style.display = 'block';
 
-        const takeBox = document.getElementById('takeBox');
-        if (takeBox) takeBox.style.display = 'none';
+        const takeBoxDriver = document.getElementById('takeBoxDriver');
+        if (takeBoxDriver) takeBoxDriver.style.display = 'none';
+
+        const takeBoxPassenger = document.getElementById('takeBoxPassenger');
+        if (takeBoxPassenger) takeBoxPassenger.style.display = 'none';
 
         const phoneBlock = document.getElementById('phoneBlock');
         if (phoneBlock) phoneBlock.style.display = 'none';
-
-        roleBadge.innerText = '🙋‍♂️ Вы — Заказчик';
-        roleBadge.classList.add('role-client-badge');
     } else {
-        roleBadge.innerText = '🚘 Вы — Водитель';
-        roleBadge.classList.add('role-driver-badge');
-        const savedDriver = localStorage.getItem('mirny_driver_name') || '';
-        const carInput = document.getElementById('driverCarInput');
-        if (carInput && savedDriver) carInput.value = savedDriver;
-
         if (currentStatus === 'TAKEN') {
             closeForm.style.display = 'block';
             closeBtn.innerText = '✅ Выполнен';
-            closeBtn.style.background = '#15803d';
+            closeBtn.style.background = '#10b981';
             if (releaseForm) releaseForm.style.display = 'block';
         }
     }
 
-    // 3. Копирование адреса в один клик
+    if (amIDriver) {
+        roleBadge.innerText = '🚘 Вы — Водитель';
+        roleBadge.classList.add('role-driver');
+        const savedDriver = localStorage.getItem('mirny_driver_name') || '';
+        const carInput = document.getElementById('driverCarInput');
+        if (carInput && savedDriver) carInput.value = savedDriver;
+    } else {
+        roleBadge.innerText = '🙋‍♂️ Вы — Пассажир';
+        roleBadge.classList.add('role-client');
+    }
+
     function copyRouteAddress() {
         const text = document.getElementById('routeText').innerText;
         const statusEl = document.getElementById('copyStatus');
         if (navigator.clipboard) {
             navigator.clipboard.writeText(text).then(() => {
                 statusEl.innerText = '✅ Скопировано!';
-                statusEl.style.color = '#16a34a';
+                statusEl.style.color = '#10b981';
                 setTimeout(() => {
                     statusEl.innerText = '📋 Копировать';
-                    statusEl.style.color = '#0d6efd';
+                    statusEl.style.color = '#2563eb';
                 }, 2000);
             });
         }
@@ -224,7 +486,7 @@
     }
 
     function confirmRelease() {
-        if (confirm('Клиент не отвечает? Вернуть заказ обратно на общую доску и вернуться к списку?')) {
+        if (confirm('Отменить бронь и вернуть заявку обратно на общую доску?')) {
             localStorage.removeItem('mirny_driver_order_url');
             return true;
         }
@@ -237,6 +499,9 @@
         localStorage.setItem('mirny_driver_order_url', '/request/' + requestId);
     }
 
+    function savePassengerBooking() {
+        localStorage.setItem('mirny_driver_order_url', '/request/' + requestId);
+    }
     function playNotificationSound() {
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -259,15 +524,43 @@
         sendMessage();
     }
 
+    function appendLocalMessage(senderName, role, text) {
+        const list = document.getElementById('messagesList');
+        const emptyHint = document.getElementById('emptyChatHint');
+        if (emptyHint) emptyHint.remove();
+
+        const now = new Date();
+        const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'msg ' + (role === 'CLIENT' ? 'msg-client' : 'msg-driver');
+
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'msg-meta';
+        metaDiv.innerHTML = '<span>' + senderName + '</span><span>' + timeStr + '</span>';
+
+        const textDiv = document.createElement('div');
+        textDiv.innerText = text;
+
+        msgDiv.appendChild(metaDiv);
+        msgDiv.appendChild(textDiv);
+        list.appendChild(msgDiv);
+        list.scrollTop = list.scrollHeight;
+    }
+
     function sendMessage() {
         const msgInput = document.getElementById('msgInput');
         const text = msgInput.value.trim();
         if (!text) return;
 
         const savedDriver = localStorage.getItem('mirny_driver_name');
-        const senderName = isOwner ? 'Заказчик' : (savedDriver ? 'Водитель (' + savedDriver + ')' : 'Водитель');
+        const senderName = amIDriver
+            ? (savedDriver ? 'Водитель (' + savedDriver + ')' : 'Водитель')
+            : 'Пассажир';
 
         msgInput.value = '';
+        appendLocalMessage(senderName, myRole, text);
+        lastMessageCount++;
 
         const formData = new URLSearchParams();
         formData.append('senderName', senderName);
@@ -277,11 +570,43 @@
         fetch('/api/v1/requests/' + requestId + '/messages', {
             method: 'POST',
             body: formData
-        }).then(() => pollUpdates());
+        }).then(() => pollUpdates(true));
     }
 
-    // 4. Фоновое обновление статуса и сообщений без лишней перерисовки
-    function pollUpdates() {
+    function renderMessagesFromServer(data) {
+        const list = document.getElementById('messagesList');
+        list.innerHTML = '';
+
+        data.forEach(m => {
+            const msgDiv = document.createElement('div');
+            if (m.senderRole === 'SYSTEM') {
+                msgDiv.className = 'msg msg-system';
+                msgDiv.innerText = m.text;
+            } else {
+                msgDiv.className = 'msg ' + (m.senderRole === 'CLIENT' ? 'msg-client' : 'msg-driver');
+                const metaDiv = document.createElement('div');
+                metaDiv.className = 'msg-meta';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.innerText = m.senderName;
+                const timeSpan = document.createElement('span');
+                timeSpan.innerText = m.time;
+
+                metaDiv.appendChild(nameSpan);
+                metaDiv.appendChild(timeSpan);
+
+                const textDiv = document.createElement('div');
+                textDiv.innerText = m.text;
+
+                msgDiv.appendChild(metaDiv);
+                msgDiv.appendChild(textDiv);
+            }
+            list.appendChild(msgDiv);
+        });
+        list.scrollTop = list.scrollHeight;
+    }
+
+    function pollUpdates(forceSync = false) {
         fetch('/api/v1/requests/' + requestId + '/status')
             .then(res => res.json())
             .then(st => {
@@ -291,20 +616,29 @@
                     document.getElementById('reqCard').classList.add('taken');
 
                     const banner = document.getElementById('statusBanner');
-                    banner.className = 'status-banner status-taken';
-                    banner.innerText = '✅ Заказ принят (закроется в ' + st.expiresAt + ')';
+                    banner.className = 'status-pill status-taken';
+                    banner.innerText = '✅ Принят (до ' + st.expiresAt + ')';
 
                     document.getElementById('carHighlightBox').style.display = 'block';
-                    document.getElementById('carHighlightText').innerText = st.takenByInfo;
+                    document.getElementById('carHighlightText').innerHTML = formatCarInfo(st.takenByInfo);
 
-                    const takeBox = document.getElementById('takeBox');
-                    if (takeBox) takeBox.style.display = 'none';
+                    const takeBoxDriver = document.getElementById('takeBoxDriver');
+                    if (takeBoxDriver) takeBoxDriver.style.display = 'none';
+
+                    const takeBoxPassenger = document.getElementById('takeBoxPassenger');
+                    if (takeBoxPassenger) takeBoxPassenger.style.display = 'none';
 
                     if (!isOwner) {
                         closeForm.style.display = 'block';
                         closeBtn.innerText = '✅ Выполнен';
-                        closeBtn.style.background = '#15803d';
+                        closeBtn.style.background = '#10b981';
                         if (releaseForm) releaseForm.style.display = 'block';
+
+                        if (st.contactPhone) {
+                            const callLabel = isDriverOffer ? '📞 Позвонить водителю: ' : '📞 Позвонить клиенту: ';
+                            document.getElementById('phoneBlock').innerHTML =
+                                '<a href="tel:' + st.contactPhone + '" class="btn-call">' + callLabel + st.contactPhone + '</a>';
+                        }
                     }
                 } else if (st.status === 'OPEN' && currentStatus === 'TAKEN') {
                     window.location.reload();
@@ -318,28 +652,20 @@
         fetch('/api/v1/requests/' + requestId + '/messages')
             .then(res => res.json())
             .then(data => {
-                if (data.length === 0 || data.length === lastMessageCount) return;
-
-                const lastMsg = data[data.length - 1];
-                if (data.length > lastMessageCount && lastMsg.senderRole !== myRole) {
-                    playNotificationSound();
+                if (forceSync || data.length !== lastMessageCount) {
+                    if (data.length > lastMessageCount && !forceSync) {
+                        playNotificationSound();
+                    }
+                    lastMessageCount = data.length;
+                    renderMessagesFromServer(data);
                 }
-                lastMessageCount = data.length;
-
-                const list = document.getElementById('messagesList');
-                list.innerHTML = data.map(m => {
-                    if (m.senderRole === 'SYSTEM') return `<div class="msg msg-system">${m.text}</div>`;
-                    const cls = m.senderRole === 'CLIENT' ? 'msg-client' : 'msg-driver';
-                    return `<div class="msg ${cls}"><div class="msg-meta"><span>${m.senderName}</span><span>${m.time}</span></div><div>${m.text}</div></div>`;
-                }).join('');
-                list.scrollTop = list.scrollHeight;
             });
     }
 
     const msgList = document.getElementById('messagesList');
-    if (msgList) msgList.scrollTop = msgList.scrollHeight;
+    msgList.scrollTop = msgList.scrollHeight;
 
-    setInterval(pollUpdates, 2500);
+    setInterval(() => pollUpdates(false), 2500);
 </script>
 </body>
 </html>

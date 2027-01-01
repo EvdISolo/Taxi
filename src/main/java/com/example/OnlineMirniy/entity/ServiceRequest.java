@@ -22,9 +22,10 @@ public class ServiceRequest {
     @Column(length = 1000)
     private String details;
 
-    private String price; // Цена поездки или услуги (например: "250 ₽" или "По договорённости")
+    private String price;
     private String contactPhone;
     private String deviceId;
+    private Long userId;
 
     private String status;
     private String takenByInfo;

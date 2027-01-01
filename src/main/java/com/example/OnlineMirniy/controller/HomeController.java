@@ -1,17 +1,18 @@
 package com.example.OnlineMirniy.controller;
 
+import com.example.OnlineMirniy.entity.AppUser;
 import com.example.OnlineMirniy.entity.Business;
 import com.example.OnlineMirniy.entity.Category;
 import com.example.OnlineMirniy.entity.ServiceRequest;
-import com.example.OnlineMirniy.repository.BusinessRepository;
-import com.example.OnlineMirniy.repository.CategoryRepository;
-import com.example.OnlineMirniy.repository.ScheduleRepository;
-import com.example.OnlineMirniy.repository.ServiceRequestRepository;
+import com.example.OnlineMirniy.repository.*;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -25,9 +26,28 @@ public class HomeController {
     private final BusinessRepository businessRepository;
     private final ScheduleRepository scheduleRepository;
     private final ServiceRequestRepository requestRepository;
+    private final AppUserRepository userRepository;
 
-    // 1. ГЛАВНАЯ СТРАНИЦА
     @GetMapping("/")
+    public String rootRedirect(@RequestParam(required = false) String code,
+                               @RequestParam(required = false) String device_id,
+                               @RequestParam(required = false) String state) {
+        if (code != null && !code.isBlank() && device_id != null && !device_id.isBlank()) {
+            String query = "?code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
+                    + "&device_id=" + URLEncoder.encode(device_id, StandardCharsets.UTF_8);
+            if (state != null && !state.isBlank()) {
+                query += "&state=" + URLEncoder.encode(state, StandardCharsets.UTF_8);
+            }
+            return "redirect:/profile" + query;
+        }
+        return "redirect:/rides";
+    }
+    @GetMapping("/privacy")
+    public String privacyPage() {
+        return "privacy";
+    }
+
+    @GetMapping("/services")
     public String index(@RequestParam(required = false) Long categoryId,
                         @RequestParam(required = false) String q,
                         @RequestParam(required = false, defaultValue = "false") boolean onlyFreeSlots,
@@ -39,12 +59,10 @@ public class HomeController {
         model.addAttribute("categories", categories);
         model.addAttribute("schedules", scheduleRepository.findAllByOrderBySortOrderAsc());
 
-        // Считаем ТОЛЬКО свободные (ещё не взятые) поездки
         int activeRidesCount = requestRepository
                 .findByRequestTypeAndStatusAndExpiresAtAfterOrderByCreatedAtDesc("RIDE", "OPEN", now).size();
         model.addAttribute("activeRidesCount", activeRidesCount);
 
-        // Только свободные бытовые запросы (status = 'OPEN')
         List<ServiceRequest> serviceRequests = requestRepository
                 .findByStatusAndExpiresAtAfterOrderByCreatedAtDesc("OPEN", now).stream()
                 .filter(r -> !"RIDE".equals(r.getRequestType()))
@@ -82,12 +100,16 @@ public class HomeController {
 
         return "index";
     }
-
-    // 2. ОТДЕЛЬНАЯ СТРАНИЦА ПОЕЗДОК (/rides) — свободные + история выполненных
     @GetMapping("/rides")
     public String ridesPage(@RequestParam(required = false) String dir,
                             @RequestParam(required = false) String q,
+                            HttpSession session,
                             Model model) {
+
+        Long userId = (Long) session.getAttribute("userId");
+        if (userId != null) {
+            userRepository.findById(userId).ifPresent(user -> model.addAttribute("currentUser", user));
+        }
 
         LocalDateTime now = LocalDateTime.now();
         List<ServiceRequest> rides;
@@ -102,7 +124,6 @@ public class HomeController {
                     "RIDE", "OPEN", now);
         }
 
-        // Берём реальные взятые/завершённые поездки за последние 24 часа (максимум 5 штук)
         List<ServiceRequest> recentCompleted = requestRepository.findAll().stream()
                 .filter(r -> "RIDE".equals(r.getRequestType()))
                 .filter(r -> "TAKEN".equals(r.getStatus()) || "CLOSED".equals(r.getStatus()))
@@ -117,16 +138,41 @@ public class HomeController {
         model.addAttribute("searchQuery", q);
         return "rides";
     }
-    // 3. Создание ПОЕЗДКИ (по городу автоудаление через 15 минут, если никто не взял)
+
     @PostMapping("/rides/create")
     public String createRide(@RequestParam(defaultValue = "CLIENT") String role,
                              @RequestParam(defaultValue = "CITY") String routeDirection,
                              @RequestParam String title,
                              @RequestParam(required = false) String price,
                              @RequestParam(required = false) String details,
-                             @RequestParam String contactPhone,
+                             @RequestParam(required = false) String contactPhone,
                              @RequestParam(required = false) String deviceId,
-                             @RequestParam(defaultValue = "2") int hoursToLive) {
+                             @RequestParam(defaultValue = "2") int hoursToLive,
+                             HttpSession session) {
+
+        Long userId = (Long) session.getAttribute("userId");
+        if (userId == null) {
+            return "redirect:/profile";
+        }
+
+        AppUser user = userRepository.findById(userId).orElse(null);
+        if (user == null || user.isBlocked()) {
+            session.invalidate();
+            return "redirect:/profile";
+        }
+
+        String finalPhone = (contactPhone != null && !contactPhone.isBlank())
+                ? contactPhone.trim()
+                : (user.getPhone() != null ? user.getPhone().trim() : "");
+
+        if (finalPhone.isBlank()) {
+            return "redirect:/profile";
+        }
+
+        if (user.getPhone() == null || user.getPhone().isBlank()) {
+            user.setPhone(finalPhone);
+            userRepository.save(user);
+        }
 
         ServiceRequest ride = new ServiceRequest();
         ride.setRequestType("RIDE");
@@ -134,6 +180,7 @@ public class HomeController {
         ride.setRole(role);
         ride.setRouteDirection(routeDirection);
         ride.setTitle(title.trim());
+        ride.setUserId(user.getId());
 
         if (price != null && !price.isBlank()) {
             String cleanPrice = price.trim();
@@ -142,13 +189,17 @@ public class HomeController {
             ride.setPrice("По договорённости");
         }
 
-        ride.setDetails(details != null && !details.isBlank() ? details.trim() : "Выезд прямо сейчас");
-        ride.setContactPhone(contactPhone.trim());
+        String baseDetails = (details != null && !details.isBlank()) ? details.trim() : "Выезд прямо сейчас";
+        if ("MASTER".equals(role) && user.getCarInfo() != null && !user.getCarInfo().isBlank()) {
+            baseDetails = "🚘 " + user.getCarInfo() + " • " + baseDetails;
+        }
+
+        ride.setDetails(baseDetails);
+        ride.setContactPhone(finalPhone);
         ride.setDeviceId(deviceId);
         ride.setStatus("OPEN");
         ride.setCreatedAt(LocalDateTime.now());
 
-        // Если поездка по городу (CITY) — живёт ровно 15 минут, если никто не взял
         if ("CITY".equals(routeDirection)) {
             ride.setExpiresAt(LocalDateTime.now().plusMinutes(15));
         } else {
@@ -159,7 +210,6 @@ public class HomeController {
         return "redirect:/request/" + saved.getId();
     }
 
-    // 4. Создание бытового запроса -> сразу открываем страницу ожидания и чата
     @PostMapping("/requests/create")
     public String createPublicRequest(@RequestParam(required = false) Long categoryId,
                                       @RequestParam(defaultValue = "CLIENT") String role,
@@ -192,7 +242,6 @@ public class HomeController {
         return "redirect:/request/" + saved.getId();
     }
 
-    // 5. API для звукового радара водителей на странице /rides
     @GetMapping("/api/v1/rides/open")
     @ResponseBody
     public List<Map<String, Object>> getOpenRidesJson(@RequestParam(required = false) String dir) {
